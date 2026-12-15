@@ -39,7 +39,9 @@ function TodoList({
         onChange={(event) => setSearch(event.target.value)}
       />
 
-      {searchedTodos.length === 0 ? (
+      {todos.length === 0 ? (
+        <p>Belum ada tugas</p>
+      ) : searchedTodos.length === 0 ? (
         <p>Kegiatan tidak ditemukan.</p>
       ) : (
         searchedTodos.map((todo) => (
@@ -49,9 +51,7 @@ function TodoList({
             completed={todo.completed}
             onDelete={() => onDelete(todo.id)}
             onToggle={() => onToggle(todo.id)}
-            onEdit={(newTitle) =>
-              onEdit(todo.id, newTitle)
-            }
+            onEdit={(newTitle) => onEdit(todo.id, newTitle)}
           />
         ))
       )}
