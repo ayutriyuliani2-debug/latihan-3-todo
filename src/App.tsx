@@ -14,6 +14,8 @@ type Todo = {
 type Filter = "all" | "active" | "completed";
 
 function App() {
+  const [activeMenu, setActiveMenu] = useState("Dashboard");
+
   const [todos, setTodos] = useLocalStorage<Todo[]>(
     "nettrack-todos",
     []
@@ -103,6 +105,152 @@ function App() {
     return true;
   });
 
+  // KOMPONEN RINGKASAN PROGRESS
+  const progressPanel = (
+    <div className="progress-card">
+      <div className="panel-heading">
+        <div>
+          <h2>Progress Kamu</h2>
+          <p>Perkembangan kegiatan</p>
+        </div>
+        <span className="progress-icon">↗</span>
+      </div>
+
+      <div
+        className="progress-circle"
+        style={{
+          background: `conic-gradient(#3978f6 ${
+            progress * 3.6
+          }deg, #e8eef8 0deg)`,
+        }}
+      >
+        <div className="progress-circle-inner">
+          <strong>{progress}%</strong>
+          <span>Selesai</span>
+        </div>
+      </div>
+
+      <p className="progress-note">
+        {completedTodos} dari {totalTodos} kegiatan telah
+        diselesaikan.
+      </p>
+    </div>
+  );
+
+  // KOMPONEN WAKTU PRODUKTIF
+  const timerPanel = (
+    <div className="timer-card">
+      <div className="timer-icon">◷</div>
+      <h3>Waktu Produktif</h3>
+      <strong>
+        {Math.floor(seconds / 3600)} jam{" "}
+        {Math.floor((seconds % 3600) / 60)} menit{" "}
+        {seconds % 60} detik
+      </strong>
+      <p>Waktu sejak aplikasi dibuka.</p>
+    </div>
+  );
+
+  // KOMPONEN TIPS
+  const motivationPanel = (
+    <div className="motivation-card">
+      <span>✦ TIPS HARI INI</span>
+      <p>
+        Mulai dari kegiatan kecil. Selesaikan satu per satu
+        untuk mencapai targetmu.
+      </p>
+    </div>
+  );
+
+  // KOMPONEN STATISTIK
+  const statisticsPanel = (
+    <section className="statistics">
+      <div className="stat-card stat-blue">
+        <div className="stat-top">
+          <span>Total Kegiatan</span>
+          <div className="stat-icon">▦</div>
+        </div>
+        <strong>{totalTodos}</strong>
+        <p>Seluruh kegiatan</p>
+      </div>
+
+      <div className="stat-card stat-orange">
+        <div className="stat-top">
+          <span>Kegiatan Aktif</span>
+          <div className="stat-icon">◷</div>
+        </div>
+        <strong>{activeTodos}</strong>
+        <p>Belum diselesaikan</p>
+      </div>
+
+      <div className="stat-card stat-green">
+        <div className="stat-top">
+          <span>Kegiatan Selesai</span>
+          <div className="stat-icon">✓</div>
+        </div>
+        <strong>{completedTodos}</strong>
+        <p>Berhasil diselesaikan</p>
+      </div>
+    </section>
+  );
+
+  // KOMPONEN DAFTAR KEGIATAN
+  const taskPanel = (
+    <div className="task-panel">
+      <div className="panel-heading">
+        <div>
+          <h2>Daftar Kegiatan</h2>
+          <p>Kelola semua kegiatanmu di sini.</p>
+        </div>
+
+        <span className="task-count">
+          {totalTodos} kegiatan
+        </span>
+      </div>
+
+      <AddTodo onAdd={handleAddTodo} />
+
+      <div className="filter-buttons">
+        <button
+          className={filter === "all" ? "selected" : ""}
+          onClick={() => setFilter("all")}
+        >
+          Semua
+        </button>
+
+        <button
+          className={filter === "active" ? "selected" : ""}
+          onClick={() => setFilter("active")}
+        >
+          Aktif
+        </button>
+
+        <button
+          className={filter === "completed" ? "selected" : ""}
+          onClick={() => setFilter("completed")}
+        >
+          Selesai
+        </button>
+      </div>
+
+      {completedTodos > 0 && (
+        <button
+          className="clear-completed-button"
+          onClick={handleClearCompleted}
+        >
+          Hapus Semua Kegiatan Selesai
+        </button>
+      )}
+
+      <TodoList
+        todos={filteredTodos}
+        onDelete={handleDeleteTodo}
+        onToggle={handleToggleTodo}
+        onEdit={handleEditTodo}
+      />
+    </div>
+  );
+
   return (
     <div className="dashboard-layout">
       <aside className="sidebar">
@@ -117,17 +265,32 @@ function App() {
         <div className="sidebar-label">MENU UTAMA</div>
 
         <nav className="sidebar-menu">
-          <div className="sidebar-link active">
+          <div
+            className={`sidebar-link ${
+              activeMenu === "Dashboard" ? "active" : ""
+            }`}
+            onClick={() => setActiveMenu("Dashboard")}
+          >
             <span>▦</span>
             Dashboard
           </div>
 
-          <div className="sidebar-link">
+          <div
+            className={`sidebar-link ${
+              activeMenu === "Daftar Kegiatan" ? "active" : ""
+            }`}
+            onClick={() => setActiveMenu("Daftar Kegiatan")}
+          >
             <span>☷</span>
             Daftar Kegiatan
           </div>
 
-          <div className="sidebar-link">
+          <div
+            className={`sidebar-link ${
+              activeMenu === "Produktivitas" ? "active" : ""
+            }`}
+            onClick={() => setActiveMenu("Produktivitas")}
+          >
             <span>◷</span>
             Produktivitas
           </div>
@@ -145,8 +308,10 @@ function App() {
       <main className="dashboard-main">
         <header className="topbar">
           <div>
-            <p className="topbar-small">WORKSPACE / OVERVIEW</p>
-            <h2>Dashboard</h2>
+            <p className="topbar-small">
+              WORKSPACE / {activeMenu.toUpperCase()}
+            </p>
+            <h2>{activeMenu}</h2>
           </div>
 
           <div className="profile">
@@ -158,153 +323,83 @@ function App() {
           </div>
         </header>
 
-        <section className="welcome-banner">
-          <div>
-            <span className="welcome-tag">YOUR PRODUCTIVITY SPACE</span>
-            <h1>Kelola kegiatanmu dengan lebih mudah.</h1>
-            <p>
-              Atur tugas, pantau perkembangan, dan selesaikan
-              kegiatanmu satu per satu.
-            </p>
-          </div>
-
-          <div className="welcome-decoration">✦</div>
-        </section>
-
-        <section className="section-heading">
-          <div>
-            <h2>Ringkasan Aktivitas</h2>
-            <p>Lihat perkembangan kegiatanmu hari ini.</p>
-          </div>
-        </section>
-
-        <section className="statistics">
-          <div className="stat-card stat-blue">
-            <div className="stat-top">
-              <span>Total Kegiatan</span>
-              <div className="stat-icon">▦</div>
-            </div>
-            <strong>{totalTodos}</strong>
-            <p>Seluruh kegiatan</p>
-          </div>
-
-          <div className="stat-card stat-orange">
-            <div className="stat-top">
-              <span>Kegiatan Aktif</span>
-              <div className="stat-icon">◷</div>
-            </div>
-            <strong>{activeTodos}</strong>
-            <p>Belum diselesaikan</p>
-          </div>
-
-          <div className="stat-card stat-green">
-            <div className="stat-top">
-              <span>Kegiatan Selesai</span>
-              <div className="stat-icon">✓</div>
-            </div>
-            <strong>{completedTodos}</strong>
-            <p>Berhasil diselesaikan</p>
-          </div>
-        </section>
-
-        <section className="dashboard-content">
-          <div className="task-panel">
-            <div className="panel-heading">
+        {/* HALAMAN DASHBOARD */}
+        {activeMenu === "Dashboard" && (
+          <>
+            <section className="welcome-banner">
               <div>
-                <h2>Daftar Kegiatan</h2>
-                <p>Kelola semua kegiatanmu di sini.</p>
-              </div>
-              <span className="task-count">
-                {totalTodos} kegiatan
-              </span>
-            </div>
-
-            <AddTodo onAdd={handleAddTodo} />
-
-            <div className="filter-buttons">
-              <button
-                className={filter === "all" ? "selected" : ""}
-                onClick={() => setFilter("all")}
-              >
-                Semua
-              </button>
-
-              <button
-                className={filter === "active" ? "selected" : ""}
-                onClick={() => setFilter("active")}
-              >
-                Aktif
-              </button>
-
-              <button
-                className={filter === "completed" ? "selected" : ""}
-                onClick={() => setFilter("completed")}
-              >
-                Selesai
-              </button>
-            </div>
-
-            {completedTodos > 0 && (
-              <button
-                className="clear-completed-button"
-                onClick={handleClearCompleted}
-              >
-                Hapus Semua Kegiatan Selesai
-              </button>
-            )}
-
-            <TodoList
-              todos={filteredTodos}
-              onDelete={handleDeleteTodo}
-              onToggle={handleToggleTodo}
-              onEdit={handleEditTodo}
-            />
-          </div>
-
-          <aside className="right-panel">
-            <div className="progress-card">
-              <div className="panel-heading">
-                <div>
-                  <h2>Progress Kamu</h2>
-                  <p>Perkembangan kegiatan</p>
-                </div>
-                <span className="progress-icon">↗</span>
+                <span className="welcome-tag">
+                  YOUR PRODUCTIVITY SPACE
+                </span>
+                <h1>Kelola kegiatanmu dengan lebih mudah.</h1>
+                <p>
+                  Atur tugas, pantau perkembangan, dan selesaikan
+                  kegiatanmu satu per satu.
+                </p>
               </div>
 
-              <div
-                className="progress-circle"
-                style={{
-                  background: `conic-gradient(#3978f6 ${progress * 3.6}deg, #e8eef8 0deg)`,
-                }}
-              >
-                <div className="progress-circle-inner">
-                  <strong>{progress}%</strong>
-                  <span>Selesai</span>
-                </div>
+              <div className="welcome-decoration">✦</div>
+            </section>
+
+            <section className="section-heading">
+              <div>
+                <h2>Ringkasan Aktivitas</h2>
+                <p>Lihat perkembangan kegiatanmu hari ini.</p>
+              </div>
+            </section>
+
+            {statisticsPanel}
+
+            <section className="dashboard-content">
+              {taskPanel}
+
+              <aside className="right-panel">
+                {progressPanel}
+                {timerPanel}
+                {motivationPanel}
+              </aside>
+            </section>
+          </>
+        )}
+
+        {/* HALAMAN DAFTAR KEGIATAN */}
+        {activeMenu === "Daftar Kegiatan" && (
+          <section className="dashboard-content">
+            {taskPanel}
+
+            <aside className="right-panel">
+              {progressPanel}
+              {timerPanel}
+              {motivationPanel}
+            </aside>
+          </section>
+        )}
+
+        {/* HALAMAN PRODUKTIVITAS */}
+        {activeMenu === "Produktivitas" && (
+          <>
+            <section className="welcome-banner">
+              <div>
+                <span className="welcome-tag">
+                  YOUR PRODUCTIVITY SPACE
+                </span>
+                <h1>Pantau produktivitasmu.</h1>
+                <p>
+                  Lihat waktu produktif dan perkembangan
+                  kegiatanmu.
+                </p>
               </div>
 
-              <p className="progress-note">
-                {completedTodos} dari {totalTodos} kegiatan telah
-                diselesaikan.
-              </p>
-            </div>
+              <div className="welcome-decoration">✦</div>
+            </section>
 
-            <div className="timer-card">
-              <div className="timer-icon">◷</div>
-              <h3>Waktu Produktif</h3>
-              <strong>{seconds} detik</strong>
-              <p>Waktu sejak aplikasi dibuka.</p>
-            </div>
-
-            <div className="motivation-card">
-              <span>✦ TIPS HARI INI</span>
-              <p>
-                Mulai dari kegiatan kecil. Selesaikan satu per satu
-                untuk mencapai targetmu.
-              </p>
-            </div>
-          </aside>
-        </section>
+            <section className="statistics">
+              {timerPanel}
+              {progressPanel}
+              {motivationPanel}
+            </section>
+          </>
+        )}
 
         <footer className="dashboard-footer">
           NETTRACK TODO © 2026 · Built with React & TypeScript
